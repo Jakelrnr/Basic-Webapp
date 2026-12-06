@@ -11,9 +11,7 @@ SCHEMA = {
         "target_co2eqkg": {"type": "int", "default": 2000},
         "area":           {"type": "str", "max": 50},
         "role":           {"type": "str", "max": 20, "default": "user"},
-        "status":         {"type": "str", "max": 20, "default": "pending"},    # pending | approved | rejected | suspended
-        "oauth_provider": {"type": "str", "max": 20, "default": "local"},      # local | google | discord
-        "oauth_id":       {"type": "str", "max": 100},                         # External ID from Google or Discord
+        "status":         {"type": "str", "max": 20, "default": "pending"},    # pending | approved | rejected | suspended                        # External ID from Google or Discord
         "avatar_url":     {"type": "str", "max": 255},
     },
     "audit_log": {

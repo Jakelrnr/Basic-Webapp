@@ -5,9 +5,8 @@ import { prefersReducedMotion } from '../lib/motion'
 const LEAF =
   'M200 60 C300 80, 340 180, 260 280 C220 330, 150 340, 110 280 C50 190, 90 80, 200 60 Z'
 
-// `at` = when this trace's energy pulse starts (ms), timed to when the main pulse passes its branch point
 const traces = [
-  { d: 'M200 285 L200 90', w: 8, at: 0, dur: 1400 },        // main vein, grows from the stem upward
+  { d: 'M200 285 L200 90', w: 8, at: 0, dur: 1400 },
   { d: 'M200 240 H220 L245 270', w: 6, at: 320, dur: 600 },
   { d: 'M200 215 H150', w: 6, at: 500, dur: 500 },
   { d: 'M200 190 H275', w: 6, at: 680, dur: 600 },
@@ -21,15 +20,12 @@ const nodes = [
   { cx: 275, cy: 190, r: 10 },
   { cx: 140, cy: 140, r: 10 },
   { cx: 255, cy: 115, r: 10 },
-  { cx: 200, cy: 190, r: 12 }, // central node
+  { cx: 200, cy: 190, r: 12 },
 ]
 
-// Hidden until animated, but only for people who haven't asked for reduced motion.
-// pathLength={1} on each path lets us treat every line as "length 1" (see notes below).
 const hide =
   'motion-safe:opacity-0 motion-safe:[stroke-dasharray:1] motion-safe:[stroke-dashoffset:1]'
 
-// makes shapes scale around their own centre, not the SVG's top-left corner
 const centered = { transformBox: 'fill-box', transformOrigin: 'center' } as const
 
 export function Logo({ size = 48 }: { size?: number }) {
@@ -50,7 +46,6 @@ export function Logo({ size = 48 }: { size?: number }) {
 
     const idle: { revert: () => unknown }[] = []
 
-    // runs automatically once the draw-in finishes, so no hard-coded delays
     const startIdle = () => {
       idle.push(
         animate(wrapper, {
@@ -62,7 +57,6 @@ export function Logo({ size = 48 }: { size?: number }) {
         })
       )
 
-      // energy: one timeline so every pulse stays in sync on each loop
       const energy = createTimeline({ loop: true, loopDelay: 1200, defaults: { ease: 'linear' } })
       sparkEls.forEach((el, i) => {
         energy.add(el, { strokeDashoffset: [0.15, -1], duration: traces[i].dur }, traces[i].at)
@@ -104,11 +98,10 @@ export function Logo({ size = 48 }: { size?: number }) {
       >
         <defs>
           <linearGradient id="leafStroke" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#34D399" />
-            <stop offset="100%" stopColor="#059669" />
+            <stop offset="0%" stopColor="#6ea8fe" />
+            <stop offset="100%" stopColor="#4cc38a" />
           </linearGradient>
 
-          {/* soft neon glow. userSpaceOnUse matters: see notes */}
           <filter id="energyGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="400">
             <feGaussianBlur stdDeviation="4" result="blur" />
             <feMerge>
@@ -119,10 +112,8 @@ export function Logo({ size = 48 }: { size?: number }) {
           </filter>
         </defs>
 
-        {/* faint fill */}
         <path className="leaf-fill opacity-[0.16] motion-safe:opacity-0" d={LEAF} fill="url(#leafStroke)" />
 
-        {/* wireframe: outer outline + smaller inner outline */}
         <path
           className={`leaf-outline ${hide}`}
           d={LEAF}
@@ -143,7 +134,6 @@ export function Logo({ size = 48 }: { size?: number }) {
           strokeLinejoin="round"
         />
 
-        {/* circuits + energy + nodes, all glowing */}
         <g filter="url(#energyGlow)">
           {traces.map((t) => (
             <path
@@ -152,14 +142,13 @@ export function Logo({ size = 48 }: { size?: number }) {
               d={t.d}
               pathLength={1}
               fill="none"
-              stroke="#34D399"
+              stroke="#6ea8fe"
               strokeWidth={t.w}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           ))}
 
-          {/* the energy pulses: a short bright dash that travels along a copy of each trace */}
           <g className="motion-reduce:hidden">
             {traces.map((t) => (
               <path
@@ -168,7 +157,7 @@ export function Logo({ size = 48 }: { size?: number }) {
                 d={t.d}
                 pathLength={1}
                 fill="none"
-                stroke="#ECFDF5"
+                stroke="#e8eaf0"
                 strokeWidth={t.w - 2}
                 strokeDasharray="0.15 1"
               />
@@ -183,7 +172,7 @@ export function Logo({ size = 48 }: { size?: number }) {
               cx={n.cx}
               cy={n.cy}
               r={n.r}
-              fill="#A7F3D0"
+              fill="#a8c7fa"
             />
           ))}
         </g>

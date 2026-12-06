@@ -180,7 +180,6 @@ async def register(body: RegisterRequest, response: Response):
                 password=hashed,
                 role="user",
                 status="pending",  # Awaits admin approval!
-                oauth_provider="local",
                 co2eqkg=0,
                 target_co2eqkg=2000,
             )
@@ -196,7 +195,7 @@ async def register(body: RegisterRequest, response: Response):
             )
         )
 
-    # We do NOT give an active session until approved (or we give session cookie, and get_curr_user checks pending)
+    
     return {
         "success": True,
         "username": username,
@@ -205,9 +204,7 @@ async def register(body: RegisterRequest, response: Response):
     }
 
 
-# ==========================================
-# KPI & FOOTPRINT DASHBOARD
-# ==========================================
+
 
 @app.get("/api/kpi")
 def get_kpi(user=Depends(get_curr_user)):
