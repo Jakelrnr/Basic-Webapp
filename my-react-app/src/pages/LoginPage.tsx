@@ -107,6 +107,10 @@ export default function LoginPage() {
           <Link to="/signup" style={{ color: 'var(--ac)', textDecoration: 'none' }}>
             Sign up
           </Link>
+          {' · '}
+          <Link to="/homepage" style={{ color: 'var(--ac)', textDecoration: 'none' }}>
+            Back to dashboard
+          </Link>
         </small>
       </form>
 
@@ -126,7 +130,7 @@ export default function LoginPage() {
               <code>login()</code> in <code>src/lib/api.ts</code> sends a session request:
               <pre>{`POST /api/login\nContent-Type: application/json\n\n${payload}`}</pre>
             </li>
-            <li>FastAPI verifies your credentials and approval status</li>
+            <li>FastAPI verifies your credentials</li>
             <li>An HttpOnly session cookie is stored and you land on KPIs</li>
           </ol>
         </div>

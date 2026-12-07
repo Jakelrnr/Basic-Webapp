@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { animate, createTimeline, stagger } from "animejs";
+import AccountGate from "../components/AccountGate";
 import { addFootprintEntry, deleteFootprintEntry, getKpi, setKpiTarget, type Kpi } from "../lib/api";
 import { prefersReducedMotion } from "../lib/motion";
 
@@ -123,6 +124,7 @@ export default function ProgressPage({ title = "Progress" }: { title?: string })
   }
 
   const pctUsed = targetKg > 0 ? Math.min(100, Math.round((totalKg / targetKg) * 100)) : 0;
+  const isAuthed = kpi?.authenticated !== false;
 
   return (
     <div ref={root}>
@@ -136,7 +138,7 @@ export default function ProgressPage({ title = "Progress" }: { title?: string })
 
       <div className="grid">
         <div className="card kpi kpi-card">
-          <small>Total Logged (kg CO₂e)</small>
+          <small>{isAuthed ? "Total Logged (kg CO₂e)" : "Community Avg (kg CO₂e)"}</small>
           <strong data-count={totalKg}>0</strong>
           <div className="bar">
             <div style={{ width: `${pctUsed}%` }} />
@@ -153,98 +155,107 @@ export default function ProgressPage({ title = "Progress" }: { title?: string })
         <div className="card kpi kpi-card">
           <small>Logged Entries</small>
           <strong data-count={recentCount}>0</strong>
-          <small>Recent activity records</small>
+          <small>{isAuthed ? "Recent activity records" : "Sign in to record entries"}</small>
         </div>
       </div>
 
-      <div className="grid two">
+      {!isAuthed ? (
         <div className="card">
-          <h3>Log Emission Entry</h3>
-          <form onSubmit={handleAddEntry} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <input
-              type="number"
-              min={0}
-              placeholder="Amount (kg CO₂e)"
-              value={co2Input}
-              onChange={(e) => setCo2Input(e.target.value)}
-              required
-            />
-            <input
-              type="text"
-              placeholder="Note (e.g. Electricity, Commute)"
-              value={noteInput}
-              onChange={(e) => setNoteInput(e.target.value)}
-            />
-            <button type="submit" disabled={busy}>
-              Add Entry
-            </button>
-          </form>
-
-          <form
-            onSubmit={handleSetTarget}
-            style={{
-              display: "flex",
-              gap: 8,
-              alignItems: "center",
-              paddingTop: 10,
-              borderTop: "1px solid var(--bd)",
-            }}
-          >
-            <input
-              type="number"
-              min={1}
-              value={targetInput}
-              onChange={(e) => setTargetInput(e.target.value)}
-              placeholder="Target kg"
-              style={{ flex: 1 }}
-            />
-            <button type="submit" className="btn-secondary" disabled={busy}>
-              Update Target
-            </button>
-          </form>
+          <AccountGate
+            title="Account required to track personal progress"
+            message="Sign in or create an account to log your emissions, set your own CO₂ target, and view your entry history."
+          />
         </div>
+      ) : (
+        <div className="grid two">
+          <div className="card">
+            <h3>Log Emission Entry</h3>
+            <form onSubmit={handleAddEntry} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <input
+                type="number"
+                min={0}
+                placeholder="Amount (kg CO₂e)"
+                value={co2Input}
+                onChange={(e) => setCo2Input(e.target.value)}
+                required
+              />
+              <input
+                type="text"
+                placeholder="Note (e.g. Electricity, Commute)"
+                value={noteInput}
+                onChange={(e) => setNoteInput(e.target.value)}
+              />
+              <button type="submit" disabled={busy}>
+                Add Entry
+              </button>
+            </form>
 
-        <div className="card">
-          <h3>Recent Footprint Logs</h3>
-          {!kpi?.recent_logs || kpi.recent_logs.length === 0 ? (
-            <small>No logs recorded yet.</small>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {kpi.recent_logs.map((entry) => (
-                <div
-                  key={entry.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 10,
-                    padding: "6px 8px",
-                    borderRadius: 8,
-                    background: "var(--bg)",
-                    border: "1px solid var(--bd)",
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600 }}>{entry.note}</div>
-                    <small>{entry.logged_at.slice(0, 10)}</small>
+            <form
+              onSubmit={handleSetTarget}
+              style={{
+                display: "flex",
+                gap: 8,
+                alignItems: "center",
+                paddingTop: 10,
+                borderTop: "1px solid var(--bd)",
+              }}
+            >
+              <input
+                type="number"
+                min={1}
+                value={targetInput}
+                onChange={(e) => setTargetInput(e.target.value)}
+                placeholder="Target kg"
+                style={{ flex: 1 }}
+              />
+              <button type="submit" className="btn-secondary" disabled={busy}>
+                Update Target
+              </button>
+            </form>
+          </div>
+
+          <div className="card">
+            <h3>Recent Footprint Logs</h3>
+            {!kpi?.recent_logs || kpi.recent_logs.length === 0 ? (
+              <small>No logs recorded yet.</small>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {kpi.recent_logs.map((entry) => (
+                  <div
+                    key={entry.id}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 10,
+                      padding: "6px 8px",
+                      borderRadius: 8,
+                      background: "var(--bg)",
+                      border: "1px solid var(--bd)",
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 600 }}>{entry.note}</div>
+                      <small>{entry.logged_at.slice(0, 10)}</small>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <b>{entry.co2eqkg} kg</b>
+                      <button
+                        type="button"
+                        className="btn-danger"
+                        disabled={busy}
+                        onClick={() => handleDelete(entry.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <b>{entry.co2eqkg} kg</b>
-                    <button
-                      type="button"
-                      className="btn-danger"
-                      disabled={busy}
-                      onClick={() => handleDelete(entry.id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

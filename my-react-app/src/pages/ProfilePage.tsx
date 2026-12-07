@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import AccountGate from "../components/AccountGate";
 import { getMe, type MeUser } from "../lib/api";
 
 export default function ProfilePage({ title = "Profile" }: { title?: string }) {
   const [user, setUser] = useState<MeUser | null>(null);
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -13,8 +12,8 @@ export default function ProfilePage({ title = "Profile" }: { title?: string }) {
       .then((me) => {
         if (active) setUser(me);
       })
-      .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : "Not logged in");
+      .catch(() => {
+        if (active) setUser(null);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -34,14 +33,12 @@ export default function ProfilePage({ title = "Profile" }: { title?: string }) {
         </div>
       )}
 
-      {error && (
+      {!loading && !user && (
         <div className="card" style={{ maxWidth: 480 }}>
-          <span className="err">{error}</span>
-          <small>
-            <Link to="/login" style={{ color: "var(--ac)" }}>
-              Sign in →
-            </Link>
-          </small>
+          <AccountGate
+            title="Sign in to view your Profile"
+            message="Create an account or sign in to view your household CO₂ profile and targets."
+          />
         </div>
       )}
 

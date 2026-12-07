@@ -12,7 +12,6 @@ export default function SignUpPage({ title = 'Create an account' }: { title?: st
   const root = useRef<HTMLDivElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -43,7 +42,6 @@ export default function SignUpPage({ title = 'Create an account' }: { title?: st
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError('')
-    setNotice('')
     const data = new FormData(e.currentTarget)
     const username = data.get('username') as string
     const email = data.get('email') as string
@@ -64,12 +62,8 @@ export default function SignUpPage({ title = 'Create an account' }: { title?: st
 
     setLoading(true)
     try {
-      const res = await register({ username, email, password })
-      if (res.status === 'pending') {
-        setNotice(res.message || 'Account created! Awaiting administrator approval before signing in.')
-      } else {
-        navigate('/homepage')
-      }
+      await register({ username, email, password })
+      navigate('/homepage')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed')
       shake()
@@ -113,18 +107,15 @@ export default function SignUpPage({ title = 'Create an account' }: { title?: st
           </p>
         )}
 
-        {notice && (
-          <p className="up" style={{ margin: 0, fontSize: 13 }}>
-            {notice}{' '}
-            <Link to="/login" style={{ color: 'var(--ac)' }}>
-              Go to Sign in
-            </Link>
-          </p>
-        )}
-
         <button type="submit" disabled={loading} className="signup-field motion-safe:opacity-0">
           {loading ? 'Creating Account…' : 'Sign Up'}
         </button>
+
+        <small className="signup-field motion-safe:opacity-0">
+          <Link to="/homepage" style={{ color: 'var(--ac)', textDecoration: 'none' }}>
+            ← Back to dashboard
+          </Link>
+        </small>
       </form>
 
       <div className="card signup-brand motion-safe:opacity-0">

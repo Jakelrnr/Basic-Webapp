@@ -75,9 +75,14 @@ export default function DashboardLayout() {
               Log out ({user.username})
             </button>
           ) : (
-            <button type="button" onClick={() => navigate("/login")}>
-              Sign in
-            </button>
+            <>
+              <button type="button" onClick={() => navigate("/login")}>
+                Sign in
+              </button>
+              <button type="button" onClick={() => navigate("/signup")}>
+                Create account
+              </button>
+            </>
           )}
         </div>
       </nav>

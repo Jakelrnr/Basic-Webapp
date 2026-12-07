@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import AccountGate from "../components/AccountGate";
 import { getKpi, type Kpi } from "../lib/api";
 
 function TrendChart({ data }: { data: { month: string; kg: number }[] }) {
@@ -89,6 +90,7 @@ export default function Home() {
   }, []);
 
   const maxLeaderKg = Math.max(...(kpi?.leaderboard.map((r) => r.kg) ?? [1]), 1);
+  const isAuthed = kpi?.authenticated !== false;
 
   return (
     <>
@@ -103,12 +105,40 @@ export default function Home() {
       {error && (
         <div className="card" style={{ marginBottom: 12 }}>
           <span className="err">{error}</span>
-          <small>
-            Make sure the backend is running and you are signed in.{" "}
-            <Link to="/login" style={{ color: "var(--ac)" }}>
-              Sign in →
+          <small>Make sure the backend is running on port 8001.</small>
+        </div>
+      )}
+
+      {kpi && !isAuthed && (
+        <div
+          className="card"
+          style={{
+            marginBottom: 12,
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 12,
+          }}
+        >
+          <div>
+            <strong>Community Overview</strong>
+            <div>
+              <small>
+                Browse public footprint trends freely. An account is only needed for bookings, personal logs, and leaderboards.
+              </small>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <Link to="/login">
+              <button type="button">Sign in</button>
             </Link>
-          </small>
+            <Link to="/signup">
+              <button type="button" className="btn-secondary">
+                Create account
+              </button>
+            </Link>
+          </div>
         </div>
       )}
 
@@ -116,7 +146,7 @@ export default function Home() {
         <>
           <div className="grid">
             <div className="card kpi">
-              <small>Total Footprint</small>
+              <small>{isAuthed ? "Total Footprint" : "Community Footprint Avg"}</small>
               <strong>{kpi.total_kg.toLocaleString()} kg</strong>
               {kpi.change_pct !== null ? (
                 <span className={kpi.change_pct <= 0 ? "up" : "down"}>
@@ -143,20 +173,26 @@ export default function Home() {
 
             <div className="card kpi">
               <small>Area Rank</small>
-              <strong>{kpi.rank ? `#${kpi.rank}` : "—"}</strong>
-              <small>Lower emissions rank higher</small>
+              <strong>{isAuthed ? (kpi.rank ? `#${kpi.rank}` : "—") : "Account"}</strong>
+              <small>{isAuthed ? "Lower emissions rank higher" : "Sign in to join leaderboard"}</small>
             </div>
           </div>
 
           <div className="grid two">
             <div className="card">
-              <h3>Monthly Trend (kg CO₂e)</h3>
+              <h3>{isAuthed ? "Monthly Trend (kg CO₂e)" : "Community Monthly Trend (kg CO₂e)"}</h3>
               <TrendChart data={kpi.trend} />
             </div>
 
             <div className="card">
               <h3>Area Leaderboard</h3>
-              {kpi.leaderboard.length === 0 ? (
+              {!isAuthed ? (
+                <AccountGate
+                  compact
+                  title="Sign in for the Area Leaderboard"
+                  message="Create an account or sign in to see your rank and compare emissions with neighbours."
+                />
+              ) : kpi.leaderboard.length === 0 ? (
                 <small>No leaderboard entries available yet.</small>
               ) : (
                 kpi.leaderboard.map((row, idx) => (

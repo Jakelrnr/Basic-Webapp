@@ -85,6 +85,7 @@ export async function logout(): Promise<void> {
 }
 
 export type Kpi = {
+  authenticated?: boolean;
   total_kg: number;
   target_kg?: number;
   change_pct: number | null;
@@ -127,4 +128,43 @@ export async function register(
   data: RegisterData
 ): Promise<{ success: boolean; username: string; status: string; message?: string }> {
   return tracedFetch("POST", "/api/register", data, "Registration failed");
+}
+
+export interface BookingService {
+  id: string;
+  name: string;
+  duration: string;
+  estimated_savings: string;
+  description: string;
+}
+
+export interface Booking {
+  id: number;
+  service_name: string;
+  booking_date: string;
+  time_slot: string;
+  notes: string;
+  status: string;
+  created_at: string;
+}
+
+export async function getBookingServices(): Promise<{ services: BookingService[] }> {
+  return tracedFetch("GET", "/api/bookings/services", undefined, "Couldn't load booking services");
+}
+
+export async function getBookings(): Promise<{ bookings: Booking[] }> {
+  return tracedFetch("GET", "/api/bookings", undefined, "Couldn't load bookings");
+}
+
+export async function createBooking(payload: {
+  service_name: string;
+  booking_date: string;
+  time_slot: string;
+  notes?: string;
+}): Promise<{ ok: boolean; booking: Booking }> {
+  return tracedFetch("POST", "/api/bookings", payload, "Failed to create booking");
+}
+
+export async function cancelBooking(bookingId: number): Promise<{ ok: boolean; deleted_id: number }> {
+  return tracedFetch("DELETE", `/api/bookings/${bookingId}`, undefined, "Failed to cancel booking");
 }
