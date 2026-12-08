@@ -49,16 +49,10 @@ def set_session_cookie(response: Response, user_id: int) -> None:
     )
 
 
-def get_curr_user(
-    session_token: str | None = Cookie(default=None, alias=COOKIE_NAME)
-) -> dict:
-    err = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Not logged in"
-    )
-
+def _resolve_user_from_token(session_token: str | None) -> dict | None:
+    """Decode a session cookie and return the user dict (without password), or None."""
     if not session_token:
-        raise err
+        return None
 
     try:
         payload = jwt.decode(
@@ -68,7 +62,7 @@ def get_curr_user(
         )
         user_id = int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
-        raise err
+        return None
 
     with engine.connect() as conn:
         row = conn.execute(
@@ -76,22 +70,41 @@ def get_curr_user(
         ).mappings().first()
 
     if row is None:
-        raise err
+        return None
 
-    # Check account approval status for non-admins
-    # Admins are always permitted; pending accounts get 403
-    if row["role"] != "admin" and row["status"] != "approved":
-        detail = "Your account is awaiting administrator approval." if row["status"] == "pending" else f"Your account is {row['status']}."
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=detail
-        )
-
-    # Return safe user dict without password
     return {
         k: v for k, v in row.items()
         if k != "password"
     }
+
+
+def get_optional_user(
+    session_token: str | None = Cookie(default=None, alias=COOKIE_NAME)
+) -> dict | None:
+    """Return the signed-in user dict or None for anonymous website visitors."""
+    user = _resolve_user_from_token(session_token)
+    if user and user.get("status") in ("suspended", "rejected"):
+        return None
+    return user
+
+
+def get_curr_user(
+    session_token: str | None = Cookie(default=None, alias=COOKIE_NAME)
+) -> dict:
+    user = _resolve_user_from_token(session_token)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not logged in"
+        )
+
+    if user.get("status") in ("suspended", "rejected"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Your account is {user['status']}."
+        )
+
+    return user
 
 
 # Alias for compatibility

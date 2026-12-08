@@ -1,48 +1,97 @@
+import { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { getMe, logout, type MeUser } from "../lib/api";
+import { APP_NAME } from "../lib/config";
+import { useTheme } from "../lib/themeContext";
+import Inspector from "./Inspector";
 
-import { NavLink, Link, Outlet } from "react-router-dom";
 const links = [
-  
+  { to: "/homepage", label: "KPIs" },
   { to: "/progress", label: "Progress" },
-  { to: "/settings", label: "Settings" },
   { to: "/bookings", label: "Bookings" },
-  { to: "/support", label: "Support" },
-  { to: "/information", label: "Information" },
   { to: "/profile", label: "Profile" },
+  { to: "/account", label: "Account" },
+  { to: "/information", label: "Information" },
+  { to: "/support", label: "Support" },
+  { to: "/settings", label: "Settings" },
 ];
 
-const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-    isActive
-      ? "bg-emerald-500/10 text-emerald-400"
-      : "text-[#B4A6AB] hover:bg-white/5 hover:text-white"
-  }`;
-
 export default function DashboardLayout() {
+  const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [user, setUser] = useState<MeUser | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getMe()
+      .then((me) => {
+        if (active) setUser(me);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleLogout() {
+    try {
+      await logout();
+    } catch {
+      // ignore network error on logout and still return to login
+    }
+    setUser(null);
+    navigate("/login");
+  }
+
   return (
-    <div className="flex min-h-screen bg-[#1E152A] text-[#B4A6AB]">
-      <aside className="sticky top-0 flex h-screen w-64 flex-col overflow-y-auto border-r border-white/10 p-5">
-       <Link to="/homepage" className="text-3xl font-bold text-emerald-500">
-  Dashboard
-</Link>
+    <div className="shell">
+      <nav className="side">
+        <Link to="/homepage" className="side-brand">
+          <span>{APP_NAME}</span>
+        </Link>
 
-        <nav className="mt-10 flex flex-col gap-1">
-          {links.map(({ to, label }) => (
-            <NavLink key={to} to={to} className={linkClass}>
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="mt-auto">
-          <NavLink to="/account" className={linkClass}>
-            Account
+        {links.map(({ to, label }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
+          >
+            {label}
           </NavLink>
-        </div>
-      </aside>
+        ))}
 
-      <main className="flex-1 p-10">
+        <div className="side-actions">
+          <button type="button" onClick={toggleTheme}>
+            Theme: {theme === "dark" ? "Dark" : "Light"}
+          </button>
+          <button type="button" onClick={() => setInspectorOpen((v) => !v)}>
+            {inspectorOpen ? "Hide" : "Show"} inspector
+          </button>
+          {user ? (
+            <button type="button" onClick={handleLogout}>
+              Log out ({user.username})
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={() => navigate("/login")}>
+                Sign in
+              </button>
+              <button type="button" onClick={() => navigate("/signup")}>
+                Create account
+              </button>
+            </>
+          )}
+        </div>
+      </nav>
+
+      <main className="shell-main">
         <Outlet />
       </main>
+
+      {inspectorOpen && <Inspector />}
     </div>
   );
 }

@@ -11,9 +11,7 @@ SCHEMA = {
         "target_co2eqkg": {"type": "int", "default": 2000},
         "area":           {"type": "str", "max": 50},
         "role":           {"type": "str", "max": 20, "default": "user"},
-        "status":         {"type": "str", "max": 20, "default": "pending"},    # pending | approved | rejected | suspended
-        "oauth_provider": {"type": "str", "max": 20, "default": "local"},      # local | google | discord
-        "oauth_id":       {"type": "str", "max": 100},                         # External ID from Google or Discord
+        "status":         {"type": "str", "max": 20, "default": "approved"},    # approved | suspended | rejected
         "avatar_url":     {"type": "str", "max": 255},
     },
     "audit_log": {
@@ -27,6 +25,22 @@ SCHEMA = {
         "co2eqkg":   {"type": "int", "required": True},
         "logged_at": {"type": "datetime", "required": True},
         "note":      {"type": "str", "max": 255},
+    },
+    "bookings": {
+        "user_id":      {"type": "int", "fk": "users.id", "required": True},
+        "service_name": {"type": "str", "max": 100, "required": True},
+        "booking_date": {"type": "str", "max": 30, "required": True},
+        "time_slot":    {"type": "str", "max": 30, "required": True},
+        "notes":        {"type": "str", "max": 255},
+        "status":       {"type": "str", "max": 20, "default": "confirmed"},
+        "created_at":   {"type": "datetime"},
+    },
+    "tickets": {
+        "user_id":   {"type": "int", "fk": "users.id", "required": True},
+        "subject":   {"type": "str", "max": 100, "required": True},
+        "message":   {"type": "text", "required": True},
+        "status":      {"type": "str", "max": 20, "default": "open"},
+        "created_at":  {"type": "datetime"},
     }
 }
 

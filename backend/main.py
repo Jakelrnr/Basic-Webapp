@@ -8,17 +8,19 @@ from fastapi import FastAPI, HTTPException, Request, Response, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import select, insert, update, delete, or_, func
-
+from tickets_route import router as tickets_router
 from models import tables, sync_schema
 from user_db import engine
 from Auth_manager import (
     COOKIE_NAME,
     get_curr_user,
+    get_optional_user,
     set_session_cookie,
     verify_password,
     hash_password,
 )
 from admin_route import router as admin_router
+from bookings_route import router as bookings_router
 
 # Load environment
 env_path = Path(__file__).resolve().parent / ".env"
@@ -41,9 +43,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Register Admin Router
+# Register Routers
 app.include_router(admin_router)
-
+app.include_router(bookings_router)
+app.include_router(tickets_router)
 
 @app.on_event("startup")
 def startup():
@@ -105,13 +108,7 @@ async def login(request: Request, response: Response):
     if not verify_password(password_input, user["password"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
-    # Check status (admin bypasses, user must be approved)
-    if user["role"] != "admin" and user["status"] != "approved":
-        if user["status"] == "pending":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Your account is pending administrator approval."
-            )
+    if user["status"] in ("suspended", "rejected"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Your account status is: {user['status']}."
@@ -123,7 +120,7 @@ async def login(request: Request, response: Response):
         "id": user["id"],
         "username": user["username"],
         "role": user["role"] or "user",
-        "status": user["status"],
+        "status": user["status"] or "approved",
     }
 
 
@@ -156,6 +153,8 @@ async def register(body: RegisterRequest, response: Response):
 
     if len(username) < 3 or len(username) > 50:
         raise HTTPException(status_code=400, detail="Username must be between 3 and 50 characters")
+    if any(character in username for character in "<>&\"'"):
+        raise HTTPException(status_code=400, detail="Username contains unsupported characters")
     if "@" not in email or "." not in email:
         raise HTTPException(status_code=400, detail="Invalid email address format")
     if len(password) < 8:
@@ -179,8 +178,7 @@ async def register(body: RegisterRequest, response: Response):
                 email=email,
                 password=hashed,
                 role="user",
-                status="pending",  # Awaits admin approval!
-                oauth_provider="local",
+                status="approved",
                 co2eqkg=0,
                 target_co2eqkg=2000,
             )
@@ -191,26 +189,69 @@ async def register(body: RegisterRequest, response: Response):
             insert(audit).values(
                 user_id=new_user_id,
                 action="user_registered",
-                detail=f"User {username} ({email}) registered. Pending admin approval.",
+                detail=f"User {username} ({email}) registered.",
                 created_at=datetime.now(timezone.utc),
             )
         )
 
-    # We do NOT give an active session until approved (or we give session cookie, and get_curr_user checks pending)
+    set_session_cookie(response, new_user_id)
     return {
         "success": True,
+        "id": new_user_id,
         "username": username,
-        "status": "pending",
-        "message": "Account created! Waiting for administrator approval before login.",
+        "status": "approved",
+        "message": "Account created!",
     }
 
 
-# ==========================================
-# KPI & FOOTPRINT DASHBOARD
-# ==========================================
+
+
+def _active_user_filter():
+    return or_(users.c.status.is_(None), ~users.c.status.in_(["suspended", "rejected"]))
+
+
+def _calc_change_pct(trend: list[dict]) -> float | None:
+    if len(trend) >= 2 and trend[-2]["kg"] and trend[-2]["kg"] > 0:
+        last_m = trend[-1]["kg"]
+        prev_m = trend[-2]["kg"]
+        return round(((last_m - prev_m) / prev_m) * 100, 1)
+    return None
+
 
 @app.get("/api/kpi")
-def get_kpi(user=Depends(get_curr_user)):
+def get_kpi(user=Depends(get_optional_user)):
+    month_col = func.strftime("%Y-%m", log.c.logged_at)
+
+    if user is None:
+        with engine.connect() as conn:
+            community_rows = conn.execute(
+                select(users.c.co2eqkg).where(_active_user_filter())
+            ).mappings().all()
+
+            totals = [r["co2eqkg"] or 0 for r in community_rows]
+            area_avg = round(sum(totals) / len(totals)) if totals else 0
+
+            trend_rows = conn.execute(
+                select(month_col.label("month"), func.avg(log.c.co2eqkg).label("kg"))
+                .group_by("month")
+                .order_by("month")
+            ).mappings().all()
+            trend = [{"month": r["month"], "kg": round(r["kg"] or 0)} for r in trend_rows]
+
+        return {
+            "authenticated": False,
+            "total_kg": area_avg,
+            "target_kg": 2000,
+            "change_pct": _calc_change_pct(trend),
+            "area": "Global Community",
+            "area_avg_kg": area_avg,
+            "rank": None,
+            "area_size": len(totals),
+            "leaderboard": [],
+            "trend": trend,
+            "recent_logs": [],
+        }
+
     user_id = user["id"]
     area = user.get("area")
     me_name = user["username"]
@@ -232,7 +273,6 @@ def get_kpi(user=Depends(get_curr_user)):
         total_kg = total_sum if total_sum > 0 else (user.get("co2eqkg") or 0)
 
         # 2. Monthly trend
-        month_col = func.strftime("%Y-%m", log.c.logged_at)
         trend_rows = conn.execute(
             select(month_col.label("month"), func.sum(log.c.co2eqkg).label("kg"))
             .where(log.c.user_id == user_id)
@@ -241,13 +281,7 @@ def get_kpi(user=Depends(get_curr_user)):
         ).mappings().all()
 
         trend = [{"month": r["month"], "kg": r["kg"]} for r in trend_rows]
-
-        # Calculate percentage change month-over-month
-        change_pct = None
-        if len(trend) >= 2 and trend[-2]["kg"] and trend[-2]["kg"] > 0:
-            last_m = trend[-1]["kg"]
-            prev_m = trend[-2]["kg"]
-            change_pct = round(((last_m - prev_m) / prev_m) * 100, 1)
+        change_pct = _calc_change_pct(trend)
 
         # 3. Recent 20 logs for this user
         recent_rows = conn.execute(
@@ -268,22 +302,15 @@ def get_kpi(user=Depends(get_curr_user)):
         ]
 
         # 4. Neighbourhood / Area Leaderboard
-        area_rows = []
+        area_query = select(users.c.username, users.c.co2eqkg).where(_active_user_filter())
         if area:
-            area_rows = conn.execute(
-                select(users.c.username, users.c.co2eqkg)
-                .where(users.c.area == area, users.c.status == "approved")
-                .order_by(users.c.co2eqkg.asc())
-                .limit(50)
-            ).mappings().all()
+            area_query = area_query.where(users.c.area == area).limit(50)
         else:
-            # Global leaderboard if no area specified
-            area_rows = conn.execute(
-                select(users.c.username, users.c.co2eqkg)
-                .where(users.c.status == "approved")
-                .order_by(users.c.co2eqkg.asc())
-                .limit(10)
-            ).mappings().all()
+            area_query = area_query.limit(10)
+
+        area_rows = conn.execute(
+            area_query.order_by(users.c.co2eqkg.asc())
+        ).mappings().all()
 
         ranked = [
             {
@@ -298,6 +325,7 @@ def get_kpi(user=Depends(get_curr_user)):
         area_avg = round(sum(r["kg"] for r in ranked) / len(ranked)) if ranked else 0
 
     return {
+        "authenticated": True,
         "total_kg": total_kg,
         "target_kg": user_target,
         "change_pct": change_pct,
