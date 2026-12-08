@@ -168,3 +168,25 @@ export async function createBooking(payload: {
 export async function cancelBooking(bookingId: number): Promise<{ ok: boolean; deleted_id: number }> {
   return tracedFetch("DELETE", `/api/bookings/${bookingId}`, undefined, "Failed to cancel booking");
 }
+
+export type Ticket = {
+  id:number;
+  subject:string;
+  message:string;
+  status:string;
+};
+
+export async function listTickets(): Promise<Ticket[]> {
+  return tracedFetch<Ticket[]>("GET", "/api/tickets", undefined, "Failed to fetch tickets");
+}
+
+export async function createTicket(data: { subject: string; message: string }): Promise<Ticket> {
+  return tracedFetch<Ticket>("POST", "/api/tickets", data, "Failed to create ticket");
+}
+
+export async function deleteTicket(id: number): Promise<void> {
+  await tracedFetch("DELETE", `/api/tickets/${id}`, undefined, "Failed to delete ticket");
+}
+
+
+

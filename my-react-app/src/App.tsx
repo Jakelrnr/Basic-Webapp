@@ -9,6 +9,7 @@ import ProfilePage from "./pages/ProfilePage";
 import ProgressPage from "./pages/ProgressPage";
 import SettingsPage from "./pages/SettingsPage";
 import SignUpPage from "./pages/SignUpPage";
+import SupportPage from "./pages/Supportpage";
 
 export default function App() {
   return (
@@ -25,7 +26,7 @@ export default function App() {
           <Route path="/progress" element={<ProgressPage title="Progress" />} />
           <Route path="/settings" element={<SettingsPage title="Settings" />} />
           <Route path="/bookings" element={<BookingsPage />} />
-          <Route path="/support" element={<PlaceholderPage title="Support" />} />
+          <Route path="/support" element={<SupportPage title="Support" />} />
           <Route path="/information" element={<PlaceholderPage title="Information" />} />
           <Route path="/profile" element={<ProfilePage title="Profile" />} />
           <Route path="/account" element={<AccountPage />} />

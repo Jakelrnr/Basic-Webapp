@@ -197,7 +197,7 @@ export default function Home() {
               ) : (
                 kpi.leaderboard.map((row, idx) => (
                   <div key={`${row.rank}-${row.name}`} className={`row${row.you ? " me" : ""}`}>
-                    <span>{["🥇", "🥈", "🥉"][idx] ?? `#${row.rank}`}</span>
+                    <span>{["#1", "#2", "#3"][idx] ?? `#${row.rank}`}</span>
                     <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {row.name}
                     </span>

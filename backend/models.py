@@ -34,6 +34,13 @@ SCHEMA = {
         "notes":        {"type": "str", "max": 255},
         "status":       {"type": "str", "max": 20, "default": "confirmed"},
         "created_at":   {"type": "datetime"},
+    },
+    "tickets": {
+        "user_id":   {"type": "int", "fk": "users.id", "required": True},
+        "subject":   {"type": "str", "max": 100, "required": True},
+        "message":   {"type": "text", "required": True},
+        "status":      {"type": "str", "max": 20, "default": "open"},
+        "created_at":  {"type": "datetime"},
     }
 }
 

@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException, Request, Response, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import select, insert, update, delete, or_, func
-
+from tickets_route import router as tickets_router
 from models import tables, sync_schema
 from user_db import engine
 from Auth_manager import (
@@ -46,7 +46,7 @@ app.add_middleware(
 # Register Routers
 app.include_router(admin_router)
 app.include_router(bookings_router)
-
+app.include_router(tickets_router)
 
 @app.on_event("startup")
 def startup():
