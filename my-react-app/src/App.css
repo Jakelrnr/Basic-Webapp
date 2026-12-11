@@ -182,3 +182,21 @@
     border-right-color: var(--border);
   }
 }
+
+html {
+  scroll-behavior: smooth;
+}
+.info-nav{
+  position:sticky;
+  top:0;
+  display:flex;
+  gap:16px;
+  padding:8px 0;
+  background:var(--bg);
+  border-bottom:1px solid rgba(128,128,128,0.3);
+}
+.info-section{
+  padding:40px 0 8px;
+  scroll-margin-top:56px;
+  max-width:62ch;
+}

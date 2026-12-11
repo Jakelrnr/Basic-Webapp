@@ -4,12 +4,12 @@ import Home from "./pages/Homepage";
 import AccountPage from "./pages/Accountpage";
 import BookingsPage from "./pages/BookingsPage";
 import LoginPage from "./pages/LoginPage";
-import PlaceholderPage from "./pages/PlaceholderPage";
 import ProfilePage from "./pages/ProfilePage";
 import ProgressPage from "./pages/ProgressPage";
 import SettingsPage from "./pages/SettingsPage";
 import SignUpPage from "./pages/SignUpPage";
 import SupportPage from "./pages/Supportpage";
+import InformationPage from "./pages/Infopage";
 
 export default function App() {
   return (
@@ -27,7 +27,7 @@ export default function App() {
           <Route path="/settings" element={<SettingsPage title="Settings" />} />
           <Route path="/bookings" element={<BookingsPage />} />
           <Route path="/support" element={<SupportPage title="Support" />} />
-          <Route path="/information" element={<PlaceholderPage title="Information" />} />
+          <Route path="/information" element={<InformationPage />} />
           <Route path="/profile" element={<ProfilePage title="Profile" />} />
           <Route path="/account" element={<AccountPage />} />
         </Route>
